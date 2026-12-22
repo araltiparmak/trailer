@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en" data-film="airmail">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trailer: slide decks with a live scene</title>
+<meta name="description" content="A sample deck that shows the trailer skill. Each slide sits over a moving scene, and buttons change the theme.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@500&family=Bricolage+Grotesque:wght@400;600;700&family=Chakra+Petch:wght@600&family=Figtree:wght@400;600&family=Forum&family=Gloock&family=IBM+Plex+Sans:wght@400;600&family=Instrument+Sans:wght@400;600&family=Jost:wght@400;500;600&family=Zen+Antique&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
+<link rel="stylesheet" href="skills/trailer/deck/film.css">
+<style>
+.pick{position:fixed;left:max(2vw,12px);bottom:13px;z-index:6;display:flex;max-width:calc(100vw - 170px);overflow-x:auto;scrollbar-width:none;background:color-mix(in srgb,var(--bg) 85%,transparent)}
+.pick button{flex:none;min-height:44px;padding:0 14px;border:0;background:none;color:var(--ink);font:600 15px var(--body);cursor:pointer}
+.pick [aria-pressed=true]{background:var(--accent);color:var(--on)}
+.pick button:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
+</style>
+</head>
+<body>
+<div aria-hidden="true"><canvas id="scene"></canvas></div>
+<main>
+
+<section class="slide live" data-shot="title" aria-label="Title">
+ <div class="in">
+  <div class="kick">An agent skill for Claude Code</div>
+  <h1>Trailer</h1>
+  <p class="lead">Slide decks with a live scene behind every slide.</p>
+ </div>
+</section>
+
+<section class="slide" data-shot="card" aria-label="Title card">
+ <div class="in"><h2>The camera moves when the slide changes.</h2></div>
+</section>
+
+<section class="slide" data-shot="numbers" aria-label="Numbers">
+ <div class="in">
+  <h2>What is in the folder</h2>
+  <div class="stats">
+   <div class="stat"><b class="big">7</b><span>themes</span></div>
+   <div class="stat"><b class="big">8</b><span>slide types</span></div>
+   <div class="stat"><b class="big">0</b><span>build steps</span></div>
+  </div>
+  <p class="note">Source: the deck folder of this repo</p>
+ </div>
+</section>
+
+<section class="slide" data-shot="versus" aria-label="Before and after">
+ <div class="in">
+  <h2>You write the words, the theme does the rest</h2>
+  <div class="vs">
+   <div class="half"><h3>You write</h3><ul><li>The title and the points</li><li>The numbers and their source</li><li>The people and the link</li></ul></div>
+   <div class="half on"><h3>The theme sets</h3><ul><li>The scene and its camera</li><li>Typeface, colours and cards</li><li>How the words arrive</li></ul></div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" data-shot="cards" aria-label="Cards">
+ <div class="in">
+  <h2>Moving around</h2>
+  <div class="cards">
+   <div class="card"><h3>Keyboard</h3><p>Arrow keys, space, Home and End.</p></div>
+   <div class="card"><h3>Touch</h3><p>Swipe left or right.</p></div>
+   <div class="card"><h3>Link</h3><p>Add #slide-3 to the address.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="slide" data-shot="shot" aria-label="Screenshot">
+ <div class="in">
+  <h2>The deck on one sheet</h2>
+  <div class="frame"><img src="images/sheet.jpg" alt="The first four slides of this deck on one sheet"></div>
+  <p class="note">The first four slides, drawn by scripts/preview.sh</p>
+ </div>
+</section>
+
+<section class="slide" data-shot="list" aria-label="List">
+ <div class="in">
+  <h2>Where it works</h2>
+  <ul class="list"><li>In any browser, as plain HTML</li><li>On an upright phone</li><li>With reduced motion switched on</li><li>On a slow graphics card, with a smaller picture</li></ul>
+ </div>
+</section>
+
+<section class="slide" data-shot="credits" aria-label="Credits">
+ <div class="in">
+  <div class="kick">Built with</div>
+  <div class="cast">
+   <div><h3>WebGL</h3><span>Draws the scenes</span></div>
+   <div><h3>Google Fonts</h3><span>Serves the typefaces</span></div>
+   <div><h3>Chrome</h3><span>Draws the preview sheet</span></div>
+  </div>
+  <h2>Open source, MIT licence</h2>
+  <a class="go" href="https://github.com/araltiparmak/trailer">See the code</a>
+  <p class="lead after">Press Home to start again.</p>
+ </div>
+</section>
+
+</main>
+<div class="bars" aria-hidden="true"></div>
+<nav class="nav" aria-label="Slides"><button id="prev" aria-label="Previous slide">‹</button><span id="cnt"></span><button id="next" aria-label="Next slide">›</button></nav>
+<script src="skills/trailer/deck/scenes.js"></script>
+<script src="skills/trailer/deck/film.js"></script>
+<script>
+// The theme buttons. ?film=vinyl opens the demo in that theme.
+const root=document.documentElement,asked=new URLSearchParams(location.search).get('film'),pick=document.createElement('div');
+if(Object.hasOwn(SCENES,asked))root.dataset.film=asked;
+pick.className='pick';pick.setAttribute('role','group');pick.setAttribute('aria-label','Theme');
+const mark=()=>{for(const b of pick.children){const on=b.dataset.f===root.dataset.film;b.setAttribute('aria-pressed',on);if(on)b.scrollIntoView({block:'nearest',inline:'nearest'})}};
+for(const f of Object.keys(SCENES)){
+  const b=document.createElement('button');b.textContent=f[0].toUpperCase()+f.slice(1);b.dataset.f=f;
+  b.onclick=()=>{root.dataset.film=f;mark()};pick.append(b);
+}
+document.body.append(pick);mark();
+</script>
+</body>
+</html>
