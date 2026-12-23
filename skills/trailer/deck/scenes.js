@@ -1,8 +1,9 @@
 // The film sets. Each one is a fragment shader, film(p), and a camera position for each slide type.
 // phone: camera positions for an upright screen, where the usual ones do not fit.
 // p: screen position, height 1, centre 0. C: camera (x, y, zoom, mood). T: seconds. M: pointer. B: 1 at a cut, then falls to 0.
-// Mood by film: airmail 0 sealed at night, 1 open at dawn. circuit 0 electronics, 1 email. blueprint 0 drawing, 1 building.
-// watch 0 apart, 1 in place. vinyl 0 first groove, 1 last. deep 0 under the surface, 1 far down. dojo 1 brush circle.
+// Mood by film: airmail 0 sealed at night, 1 open at dawn. circuit 0 electronics, 1 email.
+// deep 0 under the surface, 1 far down.
+// dojo 0 the mountains, .5 the open hall, .75 a paper sheet let down, 1 a brush circle on it.
 // data-mood on a slide replaces the mood of its slide type.
 // Shapes that more than one film draws: rect, a plane in space (hit), and the parts of a letter.
 const KIT=`
@@ -216,227 +217,6 @@ vec3 film(vec2 p){
   e+=MINT*.55*exp(-abs(t)*30.)*min(1.,6.*k*(1.-k));
   return mix(c,e,smoothstep(px,-px,bd));
 }`},
-blueprint:{
-shots:{title:[.45,-.155,.185,0],card:[0,-1.5,.2,.2],numbers:[.66,.27,.080,.35],versus:[.60,.22,.075,.5],cards:[.70,.30,.058,.7],shot:[.70,-.04,.105,.85],list:[.70,.25,.075,1],credits:[.70,-.20,.075,1]},
-phone:{title:[0,.13,.095,0],numbers:[.13,.35,.040,.35],versus:[.12,.26,.055,.5],cards:[.13,.40,.036,.7],shot:[.12,.36,.045,.85],list:[.12,.32,.05,1],credits:[0,-.36,.06,1]},
-code:`
-// A house. Mood 0 is the drawing, 1 the building at dusk with its lights on; between them it is built from the ground up.
-vec3 BC(int i){return i==0?vec3(0.,0.,.04):i==1?vec3(-.45,.15,.42):i==2?vec3(.35,-.05,1.13):i==3?vec3(.35,-.05,1.50):i==4?vec3(-.95,.45,1.00):i==5?vec3(1.62,-.62,.42):vec3(1.62,.52,.42);}
-vec3 BH(int i){return i==0?vec3(2.35,1.65,.04):i==1?vec3(1.05,.75,.34):i==2?vec3(1.45,.68,.33):i==3?vec3(1.56,.79,.04):i==4?vec3(.24,.24,.92):vec3(.028,.028,.34);}
-// the nearest box on the way: t, and in id the box and the side that was hit (.1 x, .2 y, .3 z)
-vec2 look(vec3 o,vec3 d){
-  float t=1e3,id=-1.;
-  for(int i=0;i<7;i++){
-    vec3 m=1./d,n=m*(o-BC(i)),k=abs(m)*BH(i),a=-n-k,b=-n+k;
-    float tn=max(max(a.x,a.y),a.z),tf=min(min(b.x,b.y),b.z);
-    if(tn<tf&&tn<t&&tf>0.){t=tn;id=float(i)+(tn==a.x?.1:tn==a.y?.2:.3);}
-  }
-  return vec2(t,id);
-}
-// the windows: 1 on glass, 0 on frames and walls
-float glass(vec3 w,float id){
-  float b=floor(id),s=fract(id);
-  if(s>.25)return 0.;
-  if(b==2.){vec2 u=s<.15?vec2((w.y+.05)/.60,(w.z-1.13)/.24):vec2((w.x-.35)/1.34,(w.z-1.13)/.24);
-    float n=s<.15?2.:6.;
-    return step(max(abs(u.x),abs(u.y)),1.)*step(.05,.5-abs(fract((u.x*.5+.5)*n)-.5));}
-  if(b==1.&&s>.15){vec2 u=vec2((w.x+.20)/.62,(w.z-.40)/.30);return step(max(abs(u.x),abs(u.y)),1.)*step(.05,.5-abs(fract((u.x*.5+.5)*3.)-.5));}
-  return 0.;
-}
-float key(vec3 o,vec3 d){vec2 h=look(o,d);return h.y<0.?-3.:h.y*7.+glass(o+d*h.x,h.y)*3.;}
-vec3 film(vec2 p){
-  float k=C.w,px=1.25/R.y;
-  float yaw=.66+.10*sin(T*.12)+M.x*.30+B*.12,pt=.50+.03*sin(T*.17)-M.y*.12;
-  vec3 X=vec3(cos(yaw),sin(yaw),0.),F=vec3(-sin(yaw)*cos(pt),cos(yaw)*cos(pt),-sin(pt)),Y=cross(X,F);
-  vec2 q=(p-C.xy)/C.z;vec3 o=X*q.x+Y*(q.y-.55)-F*30.;
-  // the sheet
-  vec3 blue=mix(vec3(.060,.225,.450),vec3(.040,.130,.285),k);
-  vec3 c=blue*(1.10-.55*dot(p,p)*.55)*(.96+.08*fbm(p*7.)+.04*fbm(p*70.));
-  vec3 g=o+F*(-o.z/F.z);vec2 gr=abs(fract(g.xy*2.+.5)-.5)/2.,g5=abs(fract(g.xy*.4+.5)-.5)/.4;
-  float gw=px/C.z,fade=exp(-dot(q,q)*.020);
-  c+=vec3(.35,.55,.80)*(1.-.75*k)*fade*(.16*smoothstep(gw*1.5,0.,min(gr.x,gr.y))+.20*smoothstep(gw*1.6,0.,min(g5.x,g5.y)));
-  // light from the windows on the ground
-  c+=vec3(1.,.72,.38)*.42*k*k*exp(-length((g.xy-vec2(.3,-1.6))*vec2(.55,.95))*1.5);
-  // dimension lines beside the house
-  vec3 white=vec3(.93,.965,1.);
-  vec2 e=vec2(abs(g.x)-2.35,abs(g.y+2.35)),f=vec2(abs(g.y)-1.65,abs(g.x-3.05));
-  float dim=max(smoothstep(gw,0.,e.y)*step(e.x,.12),smoothstep(gw,0.,abs(e.x))*step(e.y,.16));
-  dim=max(dim,max(smoothstep(gw,0.,f.y)*step(f.x,.12),smoothstep(gw,0.,abs(f.x))*step(f.y,.16)));
-  c=mix(c,white,dim*.75*(1.-k));
-  // three trees: circles on the drawing, dark crowns at dusk
-  vec2 h=look(o,F);
-  for(int i=0;i<3;i++){
-    vec3 s=i==0?vec3(-2.9,.9,.95):i==1?vec3(-2.2,2.5,1.15):vec3(2.6,2.3,1.0);float r=i==0?.62:i==1?.80:.66;
-    vec3 a=s-o;float t=dot(a,F),l=length(a-F*t);if(t>h.x&&h.y>=0.)continue;
-    vec2 tr=vec2(dot(o-s,X),dot(o-s,Y));
-    float trunk=step(abs(tr.x),.02)*step(tr.y,0.)*step(-s.z*cos(pt),tr.y),up=smoothstep(.15,.6,k);
-    c=mix(c,white,max(smoothstep(gw,0.,abs(l-r)),trunk*step(r,l))*.7*(1.-up));
-    c=mix(c,mix(vec3(.030,.095,.150),vec3(.10,.20,.26),clamp(.5+.6*tr.y/r-.3*tr.x/r,0.,1.))*(.85+.4*fbm(tr*9.)),smoothstep(gw,-gw,l-r)*up*.94);
-    c=mix(c,vec3(.03,.07,.11),trunk*step(r,l)*up);
-  }
-  if(h.y<0.)return c;
-  vec3 w=o+F*h.x;float b=floor(h.y),s=fract(h.y),gl=glass(w,h.y),a=key(o,F);
-  float ln=step(.5,abs(a-key(o+X*gw,F))+abs(a-key(o+Y*gw,F)));
-  // as drawn: white lines, thin hatching on the side in shade
-  float hat=smoothstep(.62,.80,abs(fract((w.x+w.y+w.z)*9.)-.5)*2.)*smoothstep(.02,.004,gw);
-  vec3 plan=c*(s>.25?1.10:.92)+white*(s<.15?.10*hat:0.)+white*.05*gl;
-  plan=mix(plan,white,ln*.92);
-  // as built
-  float sun=s>.25?.80:s>.15?.50:.30,ao=b<.5?1.-.42*smoothstep(.5,.0,max(abs(w.x+.1)-1.4,abs(w.y)-.85)):.72+.28*smoothstep(.0,.35,w.z-(b==2.?.75:.08));
-  vec3 wall=mix(vec3(.34,.46,.66),vec3(.98,.86,.80),sun)*sun*1.25*ao;
-  if(b<.5)wall*=vec3(.62,.66,.74);
-  if(b==2.&&s<.25||b==1.&&s>.15)wall+=vec3(1.,.66,.34)*.10;
-  vec2 pool=abs(w.xy-vec2(-1.35,-1.12))-vec2(.72,.30);
-  if(b<.5&&s>.25){wall+=vec3(1.,.70,.36)*.34*exp(-length((w.xy-vec2(-.1,-.75))*vec2(.7,1.6))*1.3);
-    wall=mix(wall,vec3(.14,.42,.56)+.10*n2(w.xy*vec2(9.,22.)+T*.5),step(max(pool.x,pool.y),0.));}
-  vec3 room=vec3(1.,.76,.42)*(.80+.30*smoothstep(.0,.5,fract(w.z*1.4))+.18*n2(w.xy*3.));
-  wall=mix(wall,room,gl);
-  float top=k*2.35-.12,built=smoothstep(.012,-.012,w.z-top);
-  vec3 r=mix(plan,wall,built);
-  return r+vec3(1.,.82,.50)*exp(-abs(w.z-top)*26.)*.8*smoothstep(0.,.08,k)*smoothstep(1.,.92,k);
-}`},
-watch:{
-shots:{title:[.44,.025,.40,.0],card:[0,-1.7,.5,.3],numbers:[.96,.0,.50,.4],versus:[.62,.26,.17,.6],cards:[.80,.40,.17,.75],shot:[.86,.0,.34,.85],list:[.86,.24,.24,1],credits:[.93,.0,.38,1]},
-phone:{title:[0,.20,.25,0],numbers:[.15,.39,.085,.4],versus:[.13,.29,.12,.6],cards:[.14,.42,.09,.75],shot:[.15,.38,.10,.85],list:[.14,.35,.11,1],credits:[0,-.42,.17,1]},
-code:`
-// The movement of a watch. Mood 0 the wheels hang apart over the plate, 1 they are in place and drive each other.
-const float TAU=6.28318;
-// distance to a wheel: teeth outside, a rim, spokes and a hub
-float wheel(vec2 q,float r,float n,float an,float sp){
-  float l=length(q),a=atan(q.y,q.x)-an,o=l-r-.011*clamp(cos(a*n)*2.2,-1.,1.);
-  float gap=max(max(.30*r-l,l-.78*r),.045*r+.006-abs(sin(a*sp*.5))*l*2./sp);
-  return max(o,-gap);
-}
-vec3 part(vec3 c,vec2 q,float r,float n,float an,float sp,float up,float px,vec3 tone){
-  float l=length(q);
-  if(l>r+.16)return c;
-  vec2 sh=vec2(-.030,.045)*(.45+up);
-  c*=1.-.62*smoothstep(.02+.05*up,-.02-.03*up,wheel(q+sh,r,n,an,sp));
-  float d=wheel(q,r,n,an,sp);
-  if(d>px)return c;
-  float rel=(wheel(q+vec2(-.006,.008),r,n,an,sp)-d)/.010,a=atan(q.y,q.x);
-  float brush=.62+.38*pow(max(.5+.5*cos(2.*a-2.1),0.),2.)+.10*(n2(vec2(l*170.,3.))-.5);
-  vec3 m=tone*brush+tone*.10*smoothstep(.80*r,.79*r,l);
-  m*=1.-.25*smoothstep(.006,.0,abs(l-.86*r));
-  m+=(rel>0.?vec3(1.,.92,.74)*.55:vec3(-.42))*abs(rel)*smoothstep(-.016,-.002,d);
-  return mix(c,m,smoothstep(px,-px,d));
-}
-// a ruby in a gold ring
-vec3 ruby(vec3 c,vec2 q,float px){
-  float l=length(q);
-  c*=1.-.5*smoothstep(.075,.045,length(q+vec2(-.008,.012)));
-  c=mix(c,vec3(.93,.74,.42)*(.55+.55*dot(normalize(q+.0001),vec2(-.6,.8))*.6+.2),smoothstep(px,-px,l-.052));
-  vec3 r=mix(vec3(.62,.03,.10),vec3(.95,.20,.26),smoothstep(.04,-.03,q.y*.8+q.x*.4))+.75*smoothstep(.012,.0,length(q-vec2(-.013,.015)));
-  c=mix(c,r,smoothstep(px,-px,l-.036));
-  return mix(c,vec3(.12,.05,.05),smoothstep(px,-px,l-.009));
-}
-vec3 screw(vec3 c,vec2 q,float an,float px){
-  float l=length(q);vec2 u=mat2(cos(an),-sin(an),sin(an),cos(an))*q;
-  c*=1.-.5*smoothstep(.052,.030,length(q+vec2(-.006,.009)));
-  vec3 m=mix(vec3(.10,.17,.42),vec3(.38,.55,.95),smoothstep(-.04,.04,q.y-q.x));
-  m=mix(m,vec3(.02,.03,.07),smoothstep(px,-px,abs(u.x)-.006));
-  return mix(c,m,smoothstep(px,-px,l-.036));
-}
-// the next wheel of the train turns so that its teeth fall between the teeth of the one before
-float mesh(float an,float n,float n2_,float th){return th+3.14159+(n*(th-an)-3.14159)/n2_;}
-vec3 film(vec2 p){
-  float k=C.w,far=1.-k,px=1.3/(R.y*C.z);
-  vec2 q=(p-C.xy)/C.z+M*vec2(-.05,-.05);
-  vec3 c=mix(vec3(.050,.052,.058),vec3(.135,.130,.125),exp(-length(p-vec2(.35,.30))*1.7))*(.95+.10*n2(p*300.));
-  float l=length(q),a=atan(q.y,q.x);
-  c*=1.-.6*smoothstep(1.42,1.05,length(q+vec2(-.04,.07)));
-  // the case
-  float ring=max(.5+.5*cos(2.*a-2.2),0.),ed=smoothstep(1.02,1.17,l);
-  vec3 steel=mix(vec3(.16,.165,.18),vec3(.80,.81,.83),pow(ring,2.5)*(.35+.65*sin(ed*3.14159)))+.05*n2(vec2(a*3.,l*90.));
-  c=mix(c,steel,smoothstep(px,-px,l-1.17));
-  c=mix(c,vec3(.02),smoothstep(px,-px,l-1.03));
-  // the plate, with stripes across it
-  float st=fract((q.x*.82+q.y*.57)*5.5);
-  vec3 pl=vec3(.200,.203,.215)*(.72+.42*st)*(1.05-.30*l)+.022*n2(vec2(q.x*.82+q.y*.57,q.x*.57-q.y*.82)*vec2(190.,9.));
-  pl*=1.-.5*smoothstep(.80,1.0,l);
-  c=mix(c,pl,smoothstep(px,-px,l-1.));
-  if(l>1.75)return c;
-  // the train
-  float sp=1.+.62*far,w=T*.32+.07*sin(T*6.2832)*k;
-  float a0=w,a1=mesh(a0,48.,30.,-1.08),a2=mesh(a1,30.,24.,-2.79),a3=mesh(a0,48.,36.,-.09),a4=mesh(a3,36.,18.,-1.31);
-  vec2 c0=vec2(-.36,.34),c1=c0+.65*vec2(cos(-1.08),sin(-1.08)),c2=c1+.45*vec2(cos(-2.79),sin(-2.79)),c3=c0+.70*vec2(cos(-.09),sin(-.09)),c4=c3+.45*vec2(cos(-1.31),sin(-1.31)),c5=vec2(.30,-.50);
-  vec3 brass=vec3(.90,.69,.38),rose=vec3(.88,.60,.45),grey=vec3(.62,.63,.66);
-  c=screw(c,q-vec2(.80,.42),.6,px);c=screw(c,q-vec2(-.86,-.02),2.1,px);c=screw(c,q-vec2(-.18,-.86),1.2,px);c=screw(c,q-vec2(.22,.88),2.7,px);
-  c=part(c,q-c0*sp,.40,48.,a0,5.,far,px,brass);
-  c=part(c,q-c2*sp,.20,24.,a2,4.,far,px,rose);
-  c=part(c,q-c3*sp,.30,36.,a3,5.,far,px,brass);
-  c=part(c,q-c1*sp,.25,30.,a1,5.,far*1.3,px,rose);
-  c=part(c,q-c4*sp,.15,18.,a4,4.,far*1.3,px,grey);
-  c=ruby(c,q-c0*sp,px);c=ruby(c,q-c1*sp,px);c=ruby(c,q-c2*sp,px);c=ruby(c,q-c3*sp,px);
-  // the balance swings over the rest, on its blue spring
-  vec2 v=q-c5*sp;float bl=length(v),sw=1.5*sin(T*4.4),ba=atan(v.y,v.x);
-  if(bl<.46){
-    float up=.35+far;vec2 sv=v+vec2(-.030,.045)*(.45+up);
-    float d=min(abs(bl-.27)-.026,max(abs(sin(ba-sw))*bl-.018,bl-.27)),ds=min(abs(length(sv)-.27)-.026,max(abs(sin(atan(sv.y,sv.x)-sw))*length(sv)-.018,length(sv)-.27));
-    c*=1.-.55*smoothstep(.03+.03*up,-.02,ds);
-    float tw=fract((bl-.05)/.022-(ba+.30*sw*(1.-bl/.2))/TAU);
-    c=mix(c,vec3(.30,.48,.92),smoothstep(.22,.10,abs(tw-.5))*step(.055,bl)*step(bl,.19)*.9);
-    vec3 m=vec3(.95,.76,.44)*(.55+.50*pow(max(.5+.5*cos(2.*ba-2.1),0.),2.))+.25*smoothstep(.012,.0,abs(bl-.283));
-    c=mix(c,m,smoothstep(px,-px,d));
-    c=ruby(c,v,px);
-  }
-  return c;
-}`},
-vinyl:{
-shots:{title:[.56,-.04,.47,0],card:[0,-2.,.62,.12],numbers:[.98,-.02,.56,.3],versus:[.62,.19,.24,.45],cards:[.72,.40,.20,.6],shot:[.86,-.02,.40,.75],list:[.86,.28,.30,.85],credits:[.92,-.04,.37,1]},
-phone:{title:[.02,.17,.25,0],numbers:[.15,.40,.085,.3],versus:[.12,.26,.13,.45],cards:[.15,.42,.10,.6],shot:[.16,.38,.10,.75],list:[.15,.34,.12,.85],credits:[.2,-.40,.13,1]},
-code:`
-// A record that plays. The mood is where the needle is: 0 beside the first groove, 1 at the end of the side.
-vec3 film(vec2 p){
-  float k=C.w,px=1.3/(R.y*C.z);
-  vec2 q=(p-C.xy)/C.z;float l=length(q),a=atan(q.y,q.x);
-  // the deck: painted wood in window light
-  float win=smoothstep(.0,.05,abs(fract((p.x*.8+p.y*.45)*1.15+.32)-.5)-.09);
-  vec3 c=vec3(.905,.875,.815)*(1.03-.10*dot(p,p))*(.985+.03*fbm(p*vec2(3.,60.)))+vec3(.050,.042,.022)*win;
-  c*=1.-.40*smoothstep(1.26,1.0,length(q+vec2(-.05,.08)));
-  // the platter
-  float shine=max(.5+.5*cos(2.*a-2.),0.);
-  vec3 alu=mix(vec3(.50,.50,.50),vec3(.96,.955,.94),pow(shine,1.6));
-  alu*=1.-.55*smoothstep(.12,.05,length(vec2((fract(a*19.0986)-.5)*.32,(l-1.052)*6.5)));
-  c=mix(c,alu,smoothstep(px,-px,l-1.085));
-  c*=1.-.6*smoothstep(1.03,1.0,l)*step(1.,l);
-  // the record: grooves, the gaps between the songs, and light that lies across them
-  float wob=.004*sin(a-T*1.6),r=l+wob,fine=smoothstep(.010,.003,px);
-  float gap=0.;gap=max(gap,smoothstep(.007,.003,abs(r-.845)));gap=max(gap,smoothstep(.007,.003,abs(r-.700)));gap=max(gap,smoothstep(.007,.003,abs(r-.585)));gap=max(gap,step(r,.435));gap=max(gap,step(.965,r));
-  float gr=mix(.5,n2(vec2(r*420.,1.))*.6+n2(vec2(r*150.,5.))*.4,.35+.65*fine);
-  float s1=pow(abs(cos(a-1.05+.05*sin(T*1.6))),26.),s2=pow(abs(cos(a-2.35)),60.);
-  vec3 v=vec3(.040,.040,.046)+vec3(.030)*gr*(1.-gap);
-  v+=(vec3(.62,.63,.68)*s1+vec3(.30,.31,.36)*s2)*(.25+.75*gr)*(1.-.7*gap)*smoothstep(.30,.75,l);
-  v+=.10*smoothstep(.012,.0,abs(l-.990));
-  c=mix(c,v,smoothstep(px,-px,l-1.));
-  // the label turns
-  float an=-T*1.6;vec2 u=mat2(cos(an),-sin(an),sin(an),cos(an))*q;
-  vec3 lab=mix(vec3(.130,.235,.760),vec3(.945,.915,.850),smoothstep(-px,px,u.y));
-  lab=mix(lab,vec3(.130,.235,.760),smoothstep(px,-px,length(u-vec2(0.,.165))-.055));
-  lab*=.93+.10*fbm(u*30.);lab*=1.-.18*smoothstep(.006,.0,abs(l-.285));
-  c=mix(c,lab,smoothstep(px,-px,l-.335));
-  c=mix(c,vec3(.75)*(.6+.6*smoothstep(.02,-.02,q.x-q.y)),smoothstep(px,-px,l-.022));
-  // the arm: from its pivot P to the needle
-  vec2 P=vec2(-.58,1.36);float D=length(P),A=1.53,rn=mix(1.02,.44,k),th=atan(-P.y,-P.x)-acos((D*D+A*A-rn*rn)/(2.*D*A))-.0016*sin(T*1.6);
-  vec2 d=vec2(cos(th),sin(th)),n=vec2(-d.y,d.x);
-  for(int i=0;i<2;i++){
-    vec2 w=q-P+(i==0?vec2(-.045,.085):vec2(0.));float x=dot(w,d),y=dot(w,n);
-    float tube=max(abs(y)-.017,max(-x-.30,x-A+.13)),wt=max(abs(y)-.075,abs(x+.27)-.085);
-    // the head is turned a little towards the middle
-    vec2 h=vec2(x-A+.055,y+.012);h=mat2(cos(.36),-sin(.36),sin(.36),cos(.36))*h;
-    float head=max(abs(h.y)-.040,abs(h.x)-.105),lift=max(abs(h.y+.075)-.007,abs(h.x-.02)-.03);head=min(head,max(lift,-9.));
-    float base=length(w)-.17,all=min(min(tube,wt),min(head,base));
-    if(i==0){c*=1.-.42*smoothstep(.035,-.025,all);continue;}
-    vec3 st=mix(vec3(.45),vec3(1.),smoothstep(.017,-.012,abs(y-.004)));
-    float ba=atan(w.y,w.x);
-    c=mix(c,mix(vec3(.55),vec3(.97),pow(max(.5+.5*cos(2.*ba-2.),0.),1.6))*(1.-.3*smoothstep(.008,.0,abs(length(w)-.125))),smoothstep(px,-px,base));
-    c=mix(c,st*vec3(.97,.965,.95),smoothstep(px,-px,tube));
-    c=mix(c,vec3(.075,.075,.085)+.28*smoothstep(.03,.0,abs(y-.03)),smoothstep(px,-px,wt));
-    c=mix(c,vec3(.075,.075,.085)+.14*smoothstep(.02,.0,abs(h.y-.015)),smoothstep(px,-px,head));
-    c=mix(c,vec3(.15,.27,.85),smoothstep(px,-px,max(abs(h.y)-.040,abs(h.x-.088)-.017)));
-  }
-  return c;
-}`},
 deep:{
 shots:{title:[.44,.13,.19,0],card:[0,-1.4,.3,.3],numbers:[.84,.10,.25,.42],versus:[.60,.31,.068,.55],cards:[.76,.37,.055,.7],shot:[.72,.14,.14,.8],list:[.74,.33,.075,.9],credits:[.62,.16,.14,1]},
 phone:{title:[.0,.27,.115,0],numbers:[.17,.20,.055,.42],versus:[.12,.31,.055,.55],cards:[.16,.42,.035,.7],shot:[.13,.40,.04,.8],list:[.13,.37,.05,.9],credits:[.0,-.30,.05,1]},
@@ -511,24 +291,22 @@ vec3 film(vec2 p){
   return c;
 }`},
 dojo:{
-shots:{title:[.40,.10,1,0],card:[0,.9,.8,1],numbers:[.74,.30,.62,0],versus:[.52,.33,.42,0],cards:[-.70,.40,.5,0],shot:[.75,.35,.5,0],list:[.78,.24,.8,0],credits:[0,.12,1.15,0]},
-phone:{card:[0,.9,.46,1]},
+shots:{title:[.40,.10,1,0],card:[0,-.02,1.3,1],numbers:[.66,.12,1,.5],versus:[.56,.27,.56,.5],cards:[.54,.36,.52,.5],shot:[.62,.12,1,.5],list:[.60,.31,.54,.5],credits:[0,-.014,1.54,.75]},
+phone:{card:[0,.03,.66,1],numbers:[.10,.38,.34,.5],versus:[.06,.28,.44,.5],cards:[.08,.40,.30,.5],shot:[.06,.36,.40,.5],list:[.06,.35,.40,.5],credits:[0,-.015,.90,.75]},
 code:`
 float ridge(float x,float s){return fbm(vec2(x*1.5+s,s*3.1))*.62+.24*(1.-abs(2.*n2(vec2(x*2.3+s*2.,s))-1.))+.05*fbm(vec2(x*16.,s));}
-vec3 film(vec2 p){
-  float fib=fbm(p*vec2(9.,60.))*.5+fbm(p.yx*vec2(14.,90.)+7.)*.5,blot=fbm(p*3.1+2.);
-  vec3 paper=vec3(.958,.956,.940)-.040*fib-.022*blot,ink=vec3(.075,.080,.092);
+// the mountains and the sun; L is the place and the size of the sun
+vec3 land(vec2 p,vec3 L,vec3 paper,vec3 ink){
   vec3 c=paper;
   // the sun: one press of red pigment
-  float sr=.235*C.z,sd=length(p-C.xy)+(fbm(p*26.)-.5)*.006;
+  float sr=.235*L.z,sd=length(p-L.xy)+(fbm(p*26.)-.5)*.006;
   vec3 red=vec3(.800,.115,.090)*(.93+.16*fbm(p*7.))+.10*smoothstep(.62,.8,fbm(p*vec2(60.,50.)));
-  c=mix(c,c*red/.93,smoothstep(sr+.0025,sr-.0025,sd)*(1.-smoothstep(.0,.5,C.w)));
+  c=mix(c,c*red/.93,smoothstep(sr+.0025,sr-.0025,sd));
   // ink mountains: dark at the ridge, washed out into mist below
-  float low=1.-.9*smoothstep(0.,1.,C.w);
   for(int i=0;i<4;i++){
-    float f=float(i),x=p.x+M.x*.008*f-C.x*(.10+.13*f);
-    float side=.10+.26*exp(-pow((p.x-C.x-.12+.22*f)*(1.7+.2*f),2.));
-    float h=-.47-.055*f+(ridge(x,f*4.7+2.3)*(.62-.07*f)+.09)*(.42+side*2.1)*(.35+.65*low);
+    float f=float(i),x=p.x+M.x*.008*f-L.x*(.10+.13*f);
+    float side=.10+.26*exp(-pow((p.x-L.x-.12+.22*f)*(1.7+.2*f),2.));
+    float h=-.47-.055*f+(ridge(x,f*4.7+2.3)*(.62-.07*f)+.09)*(.42+side*2.1);
     float d=h-p.y+(fbm(p*vec2(40.,24.)+f)-.5)*.010;
     float wash=.30+.70*exp(-d*(7.-f*.9)),grain=.62+.62*fbm(vec2(x*7.+d*9.,d*5.+f*3.));
     float edge=smoothstep(-.0016,.0030+.004*f,d);
@@ -538,8 +316,9 @@ vec3 film(vec2 p){
     c=mix(c,ink,clamp(dens*(1.-.80*mist),0.,.93));
   }
   // one pine on the near ridge
-  vec2 b=(p-vec2(C.x-.215,-.262+.02*C.y))/.92;
-  if(C.w<.5&&C.z>.9&&C.x>.1){
+  vec2 b=(p-vec2(L.x-.215,-.262+.02*L.y))/.92;
+  float near=smoothstep(.85,.95,L.z)*smoothstep(.1,.2,L.x);   // small suns, as on a phone, stand alone
+  if(near>0.){
     float tx=.028*sin(b.y*17.+.5)+.10*b.y,w=.0105*(1.-b.y*2.1)+.002*fbm(b*70.);
     float tr=smoothstep(.0015,-.0015,max(abs(b.x-tx)-w,max(-.16-b.y,b.y-.300)))*smoothstep(-.13,.02,b.y);
     float br=smoothstep(.0014,-.0012,max(abs(b.y-.135-.30*(b.x-tx)*step(tx,b.x)+.10*(b.x-tx)*step(b.x,tx))-.0042,max(-.105-b.x,b.x-.155)));
@@ -550,22 +329,105 @@ vec3 film(vec2 p){
       vec2 e=(b-o-vec2(.0015*sin(T*.8+f),0.))/s;e.y=e.y<0.?e.y*2.0:e.y;
       float q=length(e)+(fbm(b*vec2(60.,85.)+f)-.5)*.85;
       lf=max(lf,smoothstep(1.02,.86,q)*(.80+.25*fbm(b*110.)));}
-    c=mix(c,ink,clamp(max(max(tr,br)*.93,lf),0.,.96));
+    c=mix(c,ink,clamp(max(max(tr,br)*.93,lf),0.,.96)*near);
   }
   // three birds
-  for(int j=0;j<3;j++){float f=float(j);vec2 o=p-vec2(C.x-.36+.052*f+.006*T*.2,.315+.026*sin(f*2.2))-vec2(0.,.0);float s=.016+.005*f;
+  for(int j=0;j<3;j++){float f=float(j);vec2 o=p-vec2(L.x-.36+.052*f+.006*T*.2,.315+.026*sin(f*2.2))-vec2(0.,.0);float s=.016+.005*f;
     float w=abs(o.x)/s,yy=(1.0+.25*sin(T*2.+f*2.))*s*(sqrt(max(w,0.))-.62*w);
-    c=mix(c,ink,smoothstep(.0021,.0006,abs(o.y-yy))*step(w,1.)*.85*(1.-C.w)*step(.1,C.x)*step(.9,C.z));}
-  // the brush circle paints itself
-  if(C.w>.01){
-    vec2 q=(p-vec2(0.,.005))*.8/C.z;float a=fract((atan(q.x,q.y)+2.55)/6.28318),r=length(q*vec2(.80,1.));
-    float R0=.338+.012*sin(a*9.)+.010*a,w=.027*(1.15-.62*a)*smoothstep(0.,.03,a)*(1.+.25*fbm(vec2(a*20.,3.)));
-    float d=(r-R0)/w,hair=n2(vec2(d*9.+30.,a*7.))*.6+n2(vec2(d*15.,a*11.))*.4;
-    float dry=smoothstep(.12,.95,a),s=smoothstep(1.,.86,abs(d)+(fbm(p*50.)-.5)*.25)*smoothstep(dry*.62-.10,dry*.62+.12,hair);
-    c=mix(c,ink,s*step(a,C.w*.965)*(.95-.12*dry));
-    float sp=smoothstep(.0045,.003,length(q-vec2(-.40,-.35)))+smoothstep(.003,.0018,length(q-vec2(-.425,-.31)));
-    c=mix(c,ink,min(sp,1.)*.85*step(.9,C.w));
+    c=mix(c,ink,smoothstep(.0021,.0006,abs(o.y-yy))*step(w,1.)*.85*near);}
+  return c;
+}
+// a training hall, in metres, seen from 1.5 m above the mats: 8 wide, 3.8 high, open to the mountains at its far end
+vec3 film(vec2 p){
+  float fib=fbm(p*vec2(9.,60.))*.5+fbm(p.yx*vec2(14.,90.)+7.)*.5,blot=fbm(p*3.1+2.);
+  vec3 paper=vec3(.958,.956,.940)-.040*fib-.022*blot,ink=vec3(.075,.080,.092);
+  if(C.w<.002)return land(p,C.xyz,paper,ink);
+  // from 0 to .5 the camera moves back from the mountains into the hall
+  float in1=smoothstep(0.,.5,C.w),far=.21*C.z,hs=far*(1.+5.*(1.-in1)*(1.-in1)),zb=.9/hs,px=1.5/(R.y*hs);
+  vec2 v=C.xy+M*.010,b=(p-v)/hs+(vec2(n2(p*26.),n2(p*26.+9.))-.5)*.0016/hs;
+  float t=min(min(4./abs(b.x),(b.y>0.?2.3:1.5)/max(abs(b.y),1e-4)),1.);
+  vec3 c;
+  if(t>=1.){
+    if(abs(b.x)<2.2&&b.y<1.25){
+      c=land(mix(p,(p-v)/(2.9*far)+vec2(.36,.05),in1),mix(C.xyz,vec3(.40,.10,1.),in1),paper,ink);
+      c=mix(c,paper*.80,.75*smoothstep(-1.40-px,-1.40+px,-b.y-2.80));                       // the edge of the veranda
+    }else{
+      c=paper*(.90-.05*smoothstep(1.4,2.3,b.y));
+      float x=abs(b.x),k=0.;
+      k=max(k,.86*smoothstep(px,-px,abs(x-2.29)-.09)*step(b.y,1.42));                         // posts and lintel
+      k=max(k,.86*smoothstep(px,-px,abs(b.y-1.34)-.09));
+      k=max(k,.80*smoothstep(px,-px,abs(x-3.93)-.09));
+      k=max(k,.62*smoothstep(px,-px,abs(b.y+1.42)-.08)*step(2.2,x));
+      k=max(k,.55*smoothstep(px,-px,abs(fract(b.x/.16)-.5)*.16-.016)*step(1.56,b.y)*step(b.y,2.12)*step(x,2.2));  // the transom
+      k=max(k,.62*smoothstep(px,-px,min(abs(b.y-1.56),abs(b.y-2.12))-.022)*step(x,2.2));
+      // wooden swords on the left
+      if(b.x<-2.4){
+        k=max(k,.55*smoothstep(px,-px,abs(abs(b.x+3.11)-.36)-.028)*step(abs(b.y-.10),.62));
+        for(int i=0;i<4;i++){
+          float f=float(i),s=(b.x+3.11)/.60,y=b.y-(.55-.30*f)-.045*(1.-s*s);
+          k=max(k,.90*smoothstep(px,-px,abs(y)-mix(.030,.017,.5+.5*s))*smoothstep(1.+px,1.-px,abs(s))*(1.-.8*smoothstep(px,-px,abs(s+.42)-.02)));
+        }
+      }
+      // the members' name tags on the right
+      if(b.x>2.4){
+        vec2 g=vec2((b.x-2.60)/.145,(b.y+.42)/.56),id=floor(g),f=fract(g)-.5;
+        k=max(k,.62*smoothstep(px,-px,abs(b.y-.72)-.025)*step(abs(b.x-3.11),.56));
+        k=max(k,.62*smoothstep(px,-px,abs(b.y-.16)-.025)*step(abs(b.x-3.11),.56));
+        if(id.x>=0.&&id.x<7.&&id.y>=0.&&id.y<2.){
+          vec2 q=abs(f*vec2(.145,.56)+vec2(0.,.0))-vec2(.052,.20);float d=max(q.x,q.y);
+          c=mix(c,vec3(.985,.975,.945),smoothstep(px,-px,d));
+          k=max(k,.55*smoothstep(px*1.2,0.,abs(d)-.004));
+          k=max(k,.75*smoothstep(px,-px,abs(f.x)*.145-.014)*step(abs(f.y),.26)*smoothstep(.42,.56,n2(vec2(f.y*26.+id.x*9.,id.y*5.+id.x))));
+        }
+      }
+      c=mix(c,ink,k);
+    }
+  }else{
+    vec3 P=vec3(b*t,t*zb);float d=zb-P.z,q=1.5*P.z/(.9*R.y),qz=q*P.z/1.5,k=0.,li=mix(.70,1.,smoothstep(0.,1.,t));
+    if(abs(P.x)>3.999){
+      // side walls: boards below, paper windows above
+      qz=q*P.z/4.;float m=mod(d,1.8),post=min(m,1.8-m);
+      c=paper*mix(.86,.92,li);
+      if(P.y>-.62&&P.y<1.25){
+        c=mix(c,vec3(.985,.982,.962),.85);
+        vec2 g=abs(fract(vec2(d/.30,(P.y+.62)/.374))-.5)*vec2(.30,.374);
+        k=max(k,.34*max(smoothstep(.138-qz,.150,g.x),smoothstep(.175-q,.187,g.y)));
+      }else if(P.y<=-.62){k=.46+.10*n2(vec2(d*2.,P.y*30.));k=max(k,.62*smoothstep(.02+qz,.0,min(mod(d,.3),.3-mod(d,.3))));}
+      k=max(k,.80*smoothstep(q,-q,min(abs(P.y+.62)-.045,abs(P.y-1.34)-.09)));
+      k=max(k,.82*smoothstep(qz,-qz,post-.075));
+    }else if(b.y<0.){
+      // tatami mats with their cloth edges
+      vec2 g=vec2(P.x/1.8+.5*mod(floor(d/.9),2.),d/.9),f=fract(g);
+      float ez=min(f.y,1.-f.y)*.9,ex=min(f.x,1.-f.x)*1.8;
+      c=mix(paper,vec3(.86,.855,.80),.55)*(.97+.05*h1(floor(g))+.05*(n2(vec2(P.x*3.,d*70.))-.5)*smoothstep(.03,.0,qz));
+      k=.74*smoothstep(.040+qz,.040-qz,ez);k=max(k,.40*smoothstep(.008+q,.0,ex));
+      c+=.10*exp(-d*.7)*smoothstep(3.2,1.2,abs(P.x));                                       // light from the open end
+    }else{
+      // ceiling: boards and beams
+      float m=mod(d+.45,1.35);qz=q*P.z/2.3;c=paper*.80;
+      k=max(.20+.10*n2(vec2(P.x*9.,d*.6)),.40*smoothstep(.012+q,.0,min(mod(P.x,.5),.5-mod(P.x,.5))));
+      k=max(k,.84*smoothstep(qz,-qz,abs(m-.675)-.11));
+    }
+    c=mix(c,ink,k)*li;
+  }
+  // from .5 to .75 a sheet unrolls over the open end; to 1 a brush paints a circle on it
+  float un=smoothstep(.5,.75,C.w);
+  if(un>0.){
+    float bot=mix(1.30,-1.12,un);vec2 q=vec2(abs(b.x)-2.36,max(b.y-1.36,bot-b.y));float d=max(q.x,q.y);
+    if(b.y<1.36)c*=1.-.30*exp(-max(d,0.)*9.);
+    c=mix(c,paper*1.035,smoothstep(px,-px,d));
+    float ro=max(abs(b.x)-2.50,abs(b.y-bot)-.062);
+    c=mix(c,ink*(1.+2.2*smoothstep(.05,.0,abs(b.y-bot-.025))),smoothstep(px,-px,ro));
+    float pa=clamp((C.w-.75)*4.,0.,1.);
+    if(pa>.01){
+      vec2 o=(p-v-hs*vec2(0.,.11))/(3.22*hs);float a=fract((atan(o.x,o.y)+2.55)/6.28318),r=length(o*vec2(.80,1.));
+      float R0=.338+.012*sin(a*9.)+.010*a,w=.027*(1.15-.62*a)*smoothstep(0.,.03,a)*(1.+.25*fbm(vec2(a*20.,3.)));
+      float e=(r-R0)/w,hair=n2(vec2(e*9.+30.,a*7.))*.6+n2(vec2(e*15.,a*11.))*.4;
+      float dry=smoothstep(.12,.95,a),s=smoothstep(1.,.86,abs(e)+(fbm(o*50.)-.5)*.25)*smoothstep(dry*.62-.10,dry*.62+.12,hair);
+      c=mix(c,ink,s*step(a,pa*.965)*(.95-.12*dry));
+    }
   }
   return c;
-}`}
+}
+`}
 };

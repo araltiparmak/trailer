@@ -5,9 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Trailer: slide decks with a live scene</title>
 <meta name="description" content="A sample deck that shows the trailer skill. Each slide sits over a moving scene, and buttons change the theme.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@500&family=Bricolage+Grotesque:wght@400;600;700&family=Chakra+Petch:wght@600&family=Figtree:wght@400;600&family=Forum&family=Gloock&family=IBM+Plex+Sans:wght@400;600&family=Instrument+Sans:wght@400;600&family=Jost:wght@400;500;600&family=Zen+Antique&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
 <link rel="stylesheet" href="skills/trailer/deck/film.css">
 <style>
 .pick{position:fixed;left:max(2vw,12px);bottom:13px;z-index:6;display:flex;max-width:calc(100vw - 170px);overflow-x:auto;scrollbar-width:none;background:color-mix(in srgb,var(--bg) 85%,transparent)}
@@ -17,10 +14,9 @@
 </style>
 </head>
 <body>
-<div aria-hidden="true"><canvas id="scene"></canvas></div>
 <main>
 
-<section class="slide live" data-shot="title" aria-label="Title">
+<section class="slide" data-shot="title">
  <div class="in">
   <div class="kick">An agent skill for Claude Code</div>
   <h1>Trailer</h1>
@@ -28,15 +24,15 @@
  </div>
 </section>
 
-<section class="slide" data-shot="card" aria-label="Title card">
+<section class="slide" data-shot="card">
  <div class="in"><h2>The camera moves when the slide changes.</h2></div>
 </section>
 
-<section class="slide" data-shot="numbers" aria-label="Numbers">
+<section class="slide" data-shot="numbers">
  <div class="in">
   <h2>What is in the folder</h2>
   <div class="stats">
-   <div class="stat"><b class="big">7</b><span>themes</span></div>
+   <div class="stat"><b class="big">4</b><span>themes</span></div>
    <div class="stat"><b class="big">8</b><span>slide types</span></div>
    <div class="stat"><b class="big">0</b><span>build steps</span></div>
   </div>
@@ -44,7 +40,7 @@
  </div>
 </section>
 
-<section class="slide" data-shot="versus" aria-label="Before and after">
+<section class="slide" data-shot="versus">
  <div class="in">
   <h2>You write the words, the theme does the rest</h2>
   <div class="vs">
@@ -54,7 +50,7 @@
  </div>
 </section>
 
-<section class="slide" data-shot="cards" aria-label="Cards">
+<section class="slide" data-shot="cards">
  <div class="in">
   <h2>Moving around</h2>
   <div class="cards">
@@ -65,7 +61,7 @@
  </div>
 </section>
 
-<section class="slide" data-shot="shot" aria-label="Screenshot">
+<section class="slide" data-shot="shot">
  <div class="in">
   <h2>The deck on one sheet</h2>
   <div class="frame"><img src="images/sheet.jpg" alt="The first four slides of this deck on one sheet"></div>
@@ -73,14 +69,14 @@
  </div>
 </section>
 
-<section class="slide" data-shot="list" aria-label="List">
+<section class="slide" data-shot="list">
  <div class="in">
   <h2>Where it works</h2>
   <ul class="list"><li>In any browser, as plain HTML</li><li>On an upright phone</li><li>With reduced motion switched on</li><li>On a slow graphics card, with a smaller picture</li></ul>
  </div>
 </section>
 
-<section class="slide" data-shot="credits" aria-label="Credits">
+<section class="slide" data-shot="credits">
  <div class="in">
   <div class="kick">Built with</div>
   <div class="cast">
@@ -95,12 +91,10 @@
 </section>
 
 </main>
-<div class="bars" aria-hidden="true"></div>
-<nav class="nav" aria-label="Slides"><button id="prev" aria-label="Previous slide">‹</button><span id="cnt"></span><button id="next" aria-label="Next slide">›</button></nav>
 <script src="skills/trailer/deck/scenes.js"></script>
 <script src="skills/trailer/deck/film.js"></script>
 <script>
-// The theme buttons. ?film=vinyl opens the demo in that theme.
+// The theme buttons. ?film=dojo opens the demo in that theme.
 const root=document.documentElement,asked=new URLSearchParams(location.search).get('film'),pick=document.createElement('div');
 if(Object.hasOwn(SCENES,asked))root.dataset.film=asked;
 pick.className='pick';pick.setAttribute('role','group');pick.setAttribute('aria-label','Theme');

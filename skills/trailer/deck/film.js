@@ -1,5 +1,7 @@
 // Runs the deck: one slide on screen at a time, a live scene behind it, and the camera that moves between shots.
 {
+document.body.insertAdjacentHTML('afterbegin','<canvas id="scene" aria-hidden="true"></canvas><div class="bars" aria-hidden="true"></div>');
+document.body.insertAdjacentHTML('beforeend','<nav class="nav" aria-label="Slides"><button id="prev" aria-label="Previous slide">&lsaquo;</button><span id="cnt"></span><button id="next" aria-label="Next slide">&rsaquo;</button></nav>');
 const $=id=>document.getElementById(id),root=document.documentElement,slides=[...document.querySelectorAll('.slide')],last=slides.at(-1);
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let at=0,cut=0;
@@ -95,6 +97,7 @@ addEventListener('pointermove',e=>{aim=[e.clientX/innerWidth-.5,.5-e.clientY/inn
 addEventListener('resize',redraw);
 new MutationObserver(()=>{load();redraw()}).observe(root,{attributeFilter:['data-film']});
 
+slides.forEach((s,i)=>s.setAttribute('aria-label',`Slide ${i+1}`));
 // #slide-3 opens slide 3.
 const start=/^#slide-(\d+)$/.exec(location.hash);
 at=start?Math.min(slides.length,start[1])-1:0;
